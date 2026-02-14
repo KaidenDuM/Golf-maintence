@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golf Performance Maintenance</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 15px;
+    background-color: #111;
+    color: #eee;
+}
+
+h1, h2 {
+    margin-bottom: 5px;
+}
+
+.section {
+    margin-bottom: 25px;
+    padding: 15px;
+    background: #1c1c1c;
+    border-radius: 10px;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 8px;
+    margin: 5px 0;
+    border-radius: 5px;
+    border: none;
+}
+
+button {
+    background-color: #00c853;
+    color: white;
+    font-weight: bold;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    border: 1px solid #333;
+    padding: 6px;
+    font-size: 14px;
+}
+
+th {
+    background-color: #222;
+}
+
+.summary {
+    font-size: 14px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>2019 VW Golf S 1.4T</h1>
+<p>8-Speed Automatic | Unitronic Stage 1+</p>
+
+<div class="section">
+<h2>Add Maintenance Entry</h2>
+
+<input type="date" id="date">
+<input type="number" id="mileage" placeholder="Mileage">
+
+<select id="category">
+<option>Oil Change</option>
+<option>Spark Plugs</option>
+<option>Transmission Fluid</option>
+<option>Coolant</option>
+<option>Brake Fluid</option>
+<option>Air Filter</option>
+<option>Cabin Filter</option>
+<option>Tires</option>
+<option>Brakes</option>
+<option>Suspension</option>
+<option>Engine</option>
+<option>Other</option>
+</select>
+
+<input type="text" id="notes" placeholder="Notes">
+<input type="number" id="cost" placeholder="Cost ($)">
+
+<button onclick="addEntry()">Add Entry</button>
+</div>
+
+<div class="section">
+<h2>Maintenance Log</h2>
+<table id="logTable">
+<thead>
+<tr>
+<th>Date</th>
+<th>Mileage</th>
+<th>Category</th>
+<th>Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<div class="section">
+<h2>Service Reminders</h2>
+<div id="reminders"></div>
+</div>
+
+<div class="section">
+<h2>Financial Summary</h2>
+<div class="summary" id="summary"></div>
+</div>
+
+<div class="section">
+<h2>Export Data</h2>
+<button onclick="exportCSV()">Export to CSV</button>
+</div>
+
+<script>
+let log = JSON.parse(localStorage.getItem("golfLog")) || [
+{date:"2025-06-11", mileage:101000, category:"Vehicle Purchased", cost:0, notes:"Bought vehicle"},
+{date:"2025-07-04", mileage:102000, category:"Engine", cost:0, notes:"Unitronic intake install"},
+{date:"2025-07-16", mileage:102797, category:"Engine", cost:0, notes:"Unitronic Stage 1+ tune"},
+{date:"2025-09-23", mileage:104000, category:"Engine", cost:0, notes:"OEM intake reinstall"},
+{date:"2025-11-01", mileage:105000, category:"Oil Change", cost:0, notes:"Dealer service: oil, filter, rotation, trans fluid, intake filter"}
+];
+
+function saveLog() {
+localStorage.setItem("golfLog", JSON.stringify(log));
+}
+
+function addEntry() {
+let entry = {
+date: document.getElementById("date").value,
+mileage: parseInt(document.getElementById("mileage").value),
+category: document.getElementById("category").value,
+cost: parseFloat(document.getElementById("cost").value) || 0,
+notes: document.getElementById("notes").value
+};
+
+if (!entry.date || !entry.mileage) {
+alert("Date and Mileage required");
+return;
+}
+
+log.push(entry);
+saveLog();
+render();
+}
+
+function render() {
+let table = document.querySelector("#logTable tbody");
+table.innerHTML = "";
+log.sort((a,b)=>a.mileage-b.mileage);
+
+let totalCost = 0;
+let currentMileage = 0;
+
+log.forEach(e => {
+totalCost += e.cost;
+if (e.mileage > currentMileage) currentMileage = e.mileage;
+
+table.innerHTML += `
+<tr>
+<td>${e.date}</td>
+<td>${e.mileage}</td>
+<td>${e.category}</td>
+<td>$${e.cost.toFixed(2)}</td>
+<td>${e.notes}</td>
+</tr>`;
+});
+
+document.getElementById("summary").innerHTML =
+"Total Spent: $" + totalCost.toFixed(2) +
+"<br>Current Mileage: " + currentMileage;
+
+updateReminders(currentMileage);
+}
+
+function updateReminders(mileage) {
+let oilDue = mileage % 5000;
+let sparkDue = mileage % 15000;
+let transDue = mileage % 40000;
+
+document.getElementById("reminders").innerHTML =
+"Oil Change every 5,000 miles<br>" +
+"Spark Plugs every 10k-15k miles<br>" +
+"Transmission Fluid every 40k miles<br>" +
+"Next Oil Due In: " + (5000 - oilDue) + " miles";
+}
+
+function exportCSV() {
+let csv = "Date,Mileage,Category,Cost,Notes\n";
+log.forEach(e => {
+csv += `${e.date},${e.mileage},${e.category},${e.cost},${e.notes}\n`;
+});
+
+let blob = new Blob([csv], {type: "text/csv"});
+let url = URL.createObjectURL(blob);
+let a = document.createElement("a");
+a.href = url;
+a.download = "Golf_Maintenance_Log.csv";
+a.click();
+}
+
+render();
+</script>
+
+</body>
+</html>
